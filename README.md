@@ -4,6 +4,32 @@ Per-conversation agent groups for [DeepSeek Harness](https://github.com/deepseek
 
 主 Agent 默认并不认识「待命的组」——它只看得见系统提示词、工具说明和已经创建出来的子 Agent。这个插件把启用组的成员渲染成一段 roster 注入系统提示词，于是主 Agent 知道每个成员是干什么的、什么时候该派谁；派活走专用工具 `team_delegate`，而不是随手起匿名子代理。
 
+## 配套技能：agent-watch（建议一起装）
+
+派活之后最容易踩的坑是**看不见**：子代理到底在推理、还是已经卡住，只看「有没有返回」几乎必然误判。
+
+配上 [dsh-skill-agent-watch](https://github.com/Naixuuuu/dsh-skill-agent-watch) 后，主 Agent 可以直接读 DSH 的会话事件流，看到每个子代理跑到第几步、最后在调什么工具：
+
+`
+label/title                  last      steps  events tool     last text
+sci-paper/reviewer           05:45:08  10     86     pwsh     我会先对照需求和两份方案…
+sci-design/collector         05:44:56  56     644    edit     I'll start by inspecting…
+sci-practice/integrator      05:43:02  2      41     glob     Function call requested: read…
+`
+
+判读规则：**步数在涨 = 它在推理**；步数不涨且心跳时间不再更新，才算真的停了。	ail <label> 还能逐 step 看到它的思考文本与工具调用参数。
+
+安装：
+
+`powershell
+git clone https://github.com/Naixuuuu/dsh-skill-agent-watch "C:\Users\Tomor\.dsh\skills\agent-watch"
+# 另需一次性依赖
+& "C:\Users\Tomor\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe" -m pip install zstandard
+`
+
+这个插件的分工是**派活**，那个技能的分工是**盯活**；两个一起用，	eam_delegate 派出去的活儿才不会变成黑箱。
+
+---
 ## 功能
 
 - **按对话开关组**：对话区顶部（标题栏下面那条）的「Agent 组」按钮，逐组开关；「允许主 Agent 新建子 Agent」总开关；「恢复默认」。
