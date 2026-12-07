@@ -37,7 +37,7 @@ git clone https://github.com/Naixuuuu/dsh-skill-agent-watch "C:\Users\Tomor\.dsh
 - **流程**：保存多套流程（步骤 + 负责人 + 任务 + 验收 + 补充要求），每个会话最多选一条；选中后流程作为独立段落注入系统提示词，主 Agent 按顺序派活。补充要求可以写这类硬规则：「资源不可用（欠费）时给用户发邮件告警」。
 - **面板在顶部展开**：点开后设置面板就长在按钮下面、对话区最上方，把消息往下挤而不是盖住；再点一次「Agent 组」收起（Esc 或 × 也行）。
 - **禁止新建**：总开关关闭后，`team_delegate`、`subagent`、`subagent_fork`、`workflow` 在执行前被 guard 拦截，模型收到明确拒绝理由；roster 换成「本会话禁止新建」。
-- **可视化编辑**：组的名称/说明/默认启用；成员的名称、标题、职责、何时派、provider/model/effort、可选预设 id、系统提示词。
+- **可视化编辑**：组的名称/说明/默认启用；成员的名称、标题、职责、何时派、系统提示词。\n- **模型下拉**：provider / model / effort 不再是手打文本——插件读取当前 profile 的 cordis.patch.yml，把**真实 provider 表**做成下拉；选 provider 后 model 列表自动收窄到该 provider，effort 只列该模型声明的档位。读不到配置时退回自由文本，不会报错。
 - **AI 优化提示词**：每个成员一个按钮，开一个可见子会话（提示词工程师，可在子 Agent 目录打开、也能直接对话），跑完把候选文本带回面板，一键替换后保存。
 - **队伍说明可预览**：面板里能看到实际注入的 roster 原文并复制。
 - 数据存在 `$DSH_PROFILE_DIR/agent-groups.json`，面板底部显示实际路径。
