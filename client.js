@@ -203,6 +203,7 @@ window.__ModuleLoader__.load({
       const [openAgent, setOpenAgent] = useState('');
       const [openFlow, setOpenFlow] = useState(-1);
       const [optimizing, setOptimizing] = useState({});
+      const [catalogState, setCatalogState] = useState({ providers: [] });
       const timers = useRef({});
 
       const load = useCallback(async () => {
@@ -211,6 +212,10 @@ window.__ModuleLoader__.load({
         try {
           const state = await rpc('state', { sessionId });
           setGroups(state.groups || []);
+          try {
+            const cat = await rpc('catalog', {});
+            if (cat && Array.isArray(cat.providers)) setCatalogState({ providers: cat.providers });
+          } catch (e) { /* catalog is optional; the fields stay free text */ }
           setCollections(state.collections || []);
           setFlows(state.flows || []);
           setFlowText(state.flow || '');
@@ -597,6 +602,26 @@ window.__ModuleLoader__.load({
           preview);
       }
 
+      function catalogFor(agentProvider, agentModel) {
+        const providers = (catalogState.providers || []);
+        const chosen = providers.find(p => p.id === agentProvider);
+        const list = chosen ? chosen.models : providers.flatMap(p => p.models || []);
+        const model = list.find(m => m.id === agentModel);
+        const seen = new Set();
+        const models = [];
+        for (const m of list) {
+          if (!m || !m.id || seen.has(m.id)) continue;
+          seen.add(m.id);
+          models.push(m);
+        }
+        return {
+          providers: providers.map(p => p.id),
+          models,
+          efforts: (model && Array.isArray(model.efforts) && model.efforts.length)
+            ? model.efforts : ['low', 'medium', 'high', 'xhigh', 'max'],
+        };
+      }
+
       function renderAgentEditor(group, agent, groupIndex, agentIndex, key) {
         const state = optimizing[key];
         const running = state && (state.status === 'starting' || state.status === 'running');
@@ -621,13 +646,15 @@ window.__ModuleLoader__.load({
         const modelField = h('div', { style: { flex: '1 1 160px' } },
           h(Field, { label: 'model', hint: '留空=继承父会话' },
             h(Input, {
-              value: agent.model, placeholder: 'deepseek-chat', list: 'ag-models',
+              value: agent.model, placeholder: 'deepseek-chat',
+              list: 'ag-models-' + group.id + '-' + agentIndex,
               onChange: value => patchAgent(groupIndex, agentIndex, { model: value }),
             })));
         const effortField = h('div', { style: { flex: '0 1 110px' } },
           h(Field, { label: 'effort', hint: '可选' },
             h(Input, {
-              value: agent.effort, placeholder: 'high', list: 'ag-efforts',
+              value: agent.effort, placeholder: 'high',
+              list: 'ag-efforts-' + group.id + '-' + agentIndex,
               onChange: value => patchAgent(groupIndex, agentIndex, { effort: value }),
             })));
         const presetField = h('div', { style: { flex: '1 1 160px' } },
@@ -908,11 +935,19 @@ window.__ModuleLoader__.load({
         h(Button, { onClick: onClose }, '关闭'));
 
       const ownerOptions = groups.flatMap(group => group.agents.map(agent => group.id + '/' + agent.name));
-      const datalists = h('div', { style: { display: 'none' } },
-        h('datalist', { id: 'ag-models' },
-          ['deepseek-chat', 'deepseek-reasoner'].map(value => h('option', { key: value, value }))),
-        h('datalist', { id: 'ag-providers' }, h('option', { value: 'deepseek' })),
-        h('datalist', { id: 'ag-efforts' }, ['low', 'medium', 'high'].map(value => h('option', { key: value, value }))),
+      const catalogProviders = (catalogState.providers || []).map(p => p.id);
+      const perAgentLists = [];
+      groups.forEach(group => (group.agents || []).forEach((agent, agentIndex) => {
+        const cat = catalogFor(agent.provider, agent.model);
+        perAgentLists.push(h('datalist', { id: 'ag-models-' + group.id + '-' + agentIndex, key: 'm' + group.id + agentIndex },
+          cat.models.map(m => h('option', { key: m.id, value: m.id, label: m.name && m.name !== m.id ? m.name : undefined }))));
+        perAgentLists.push(h('datalist', { id: 'ag-efforts-' + group.id + '-' + agentIndex, key: 'e' + group.id + agentIndex },
+          cat.efforts.map(value => h('option', { key: value, value }))));
+      }));
+      const datalists = h('div', { style: { display: 'none' }, id: 'ag-model-lists' },
+        h('datalist', { id: 'ag-providers' }, catalogProviders.map(value => h('option', { key: value, value }))),
+        h('datalist', { id: 'ag-efforts' }, ['low', 'medium', 'high', 'xhigh', 'max'].map(value => h('option', { key: value, value }))),
+        perAgentLists,
         h('datalist', { id: 'ag-owners' }, ownerOptions.map(value => h('option', { key: value, value }))));
 
       return h(Drawer, {

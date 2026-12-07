@@ -18,6 +18,7 @@ import {
   storePath,
   writeDocument,
 } from './lib/store.js'
+import { readCatalog } from './lib/catalog.js'
 import {
   delegationPrompt,
   flowSection,
@@ -305,6 +306,10 @@ export function apply(ctx) {
   }
 
   const handlers = {
+    async catalog() {
+      return readCatalog()
+    },
+
     async state(payload) {
       const current = await load()
       return stateFor(current, resolveKey(String(payload.sessionId ?? '')))

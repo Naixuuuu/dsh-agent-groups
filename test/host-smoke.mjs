@@ -64,7 +64,8 @@ const flowSection = sections.find(section => section.name === 'agent-groups:flow
 check('sections registered', rosterSection !== undefined && flowSection !== undefined)
 check('tool registered', tools.has('team_delegate'))
 check('guard registered', guards.length === 1)
-check('routes registered', routes.size === 6)
+check('routes registered', routes.size === 7)
+check('catalog route registered', [...routes.keys()].some(k => k.endsWith('agent-groups/catalog')))
 
 const roster = rosterSection.text({ agent })
 check('roster for root', typeof roster === 'string' && roster.includes('开发组') && roster.includes('dev/frontend'))
